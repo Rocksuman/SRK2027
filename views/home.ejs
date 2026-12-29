@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>SRKPrimeMax Studio v2</title><link rel="stylesheet" href="/css/style.css"></head>
+<body><div class="admin-container"><div class="admin-header"><h1>Membership Pages</h1><a href="/admin" class="btn btn-primary">Admin Dashboard</a></div><div class="stats-grid"><% pages.forEach(p => { %><div class="stat-box"><h3><%= p.title %></h3><p class="stat-label"><%= p.subtitle %></p><a href="/p/<%= p.slug %>" class="btn btn-primary btn-sm" style="margin-top:10px;">Open Page</a></div><% }); %></div></div></body>
+</html>

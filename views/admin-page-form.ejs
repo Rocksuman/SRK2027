@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title><%= page ? 'Edit Page' : 'New Page' %></title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+  <div class="admin-container" style="max-width:760px;">
+    <div class="admin-header"><h1><%= page ? 'Edit Membership Page' : 'Create Membership Page' %></h1><a href="/admin" class="btn btn-secondary">← Back</a></div>
+    <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+    <div class="admin-card">
+      <form method="POST" action="<%= page ? '/admin/pages/' + page._id : '/admin/pages' %>" enctype="multipart/form-data">
+        <div class="form-group"><label>Page Title</label><input type="text" name="title" required value="<%= page ? page.title : '' %>"></div>
+        <div class="form-group"><label>Subtitle</label><input type="text" name="subtitle" value="<%= page ? page.subtitle : 'Membership' %>"></div>
+        <div class="form-group"><label>Custom URL Slug (/p/your-slug)</label><input type="text" name="slug" required value="<%= page ? page.slug : '' %>"></div>
+        <div class="form-group"><label>Description</label><textarea name="description" rows="3"><%= page ? page.description : '' %></textarea></div>
+        <div class="form-group"><label>Telegram Channel Invite Link (Post-Payment Redirect)</label><input type="url" name="redirectUrl" value="<%= page ? page.redirectUrl : '' %>" placeholder="https://t.me/+..."></div>
+        <div class="form-group"><label>Telegram Channel ID (e.g. -1001234567890 for Auto-Accept/Remove)</label><input type="text" name="telegramChannelId" value="<%= page ? page.telegramChannelId : '' %>" placeholder="-1001234567890"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group"><label>Upload Logo</label><input type="file" name="logo" accept="image/*"></div>
+          <div class="form-group"><label>Upload Banner</label><input type="file" name="banner" accept="image/*"></div>
+        </div>
+        <div class="form-group"><label>Button Color</label><input type="color" name="buttonColor" value="<%= page ? page.buttonColor : '#635bff' %>" style="width:70px; height:38px;"></div>
+        <div class="form-group"><label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" name="isActive" <%= !page || page.isActive ? 'checked' : '' %> style="width:auto;"> Active</label></div>
+        <hr style="margin:18px 0; border:none; border-top:1px solid #e2e8f0;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><h3>Subscription Plans</h3><button type="button" class="btn btn-secondary btn-sm" onclick="addPlanRow()">+ Add Plan</button></div>
+        <div id="plansContainer">
+          <% const list = (page && page.plans.length) ? page.plans : [{ label: 'For 1 Month', price: 45, durationDays: 30, discountBadge: '' }, { label: 'For 90 Days', price: 59, durationDays: 90, discountBadge: '-56% OFF' }]; %>
+          <% list.forEach(pl => { %>
+            <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr auto; gap:8px; margin-bottom:8px;">
+              <input type="text" name="planLabel" value="<%= pl.label %>" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+              <input type="number" name="planPrice" value="<%= pl.price %>" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+              <input type="number" name="planDays" value="<%= pl.durationDays %>" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+              <input type="text" name="planBadge" value="<%= pl.discountBadge || '' %>" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+              <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+            </div>
+          <% }); %>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:14px; padding:12px;">Save Page</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    function addPlanRow() {
+      const d = document.createElement('div');
+      d.style = 'display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr auto; gap:8px; margin-bottom:8px;';
+      d.innerHTML = '<input type="text" name="planLabel" placeholder="For 1 Year" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;"><input type="number" name="planPrice" placeholder="Price" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;"><input type="number" name="planDays" placeholder="Days" required style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;"><input type="text" name="planBadge" placeholder="Badge" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;"><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>';
+      document.getElementById('plansContainer').appendChild(d);
+    }
+  </script>
+</body>
+</html>

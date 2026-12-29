@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= page.title %> - <%= page.subtitle %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="studio-wrapper">
+    <div class="membership-card">
+      <div class="banner" style="<%= page.bannerUrl ? 'background-image:url(' + page.bannerUrl + ')' : 'background:' + page.bannerColor %>;"></div>
+      <div class="profile-body">
+        <div class="logo-box">
+          <% if (page.logoUrl) { %>
+            <img src="<%= page.logoUrl %>" alt="<%= page.title %>">
+          <% } else { %>
+            <span class="logo-letter" style="color:<%= page.buttonColor %>"><%= page.title.charAt(0).toUpperCase() %></span>
+          <% } %>
+        </div>
+        <h1 class="page-title"><%= page.title %></h1>
+        <p class="page-subtitle"><%= page.subtitle %></p>
+
+        <div class="about-section">
+          <h2 class="section-heading">About this community</h2>
+          <p class="about-text"><%= page.description %></p>
+        </div>
+
+        <div class="plans-section">
+          <h2 class="section-heading">Subscription plans</h2>
+          <% page.plans.forEach(function(plan) { %>
+            <div class="plan-card">
+              <% if (plan.discountBadge) { %><div class="discount-badge"><%= plan.discountBadge %></div><% } %>
+              <div>
+                <div class="plan-price">
+                  ₹<span class="price-val" data-base="<%= plan.price %>"><%= plan.price %></span>
+                  <% if (plan.originalPrice && plan.originalPrice > plan.price) { %><span class="strike">₹<%= plan.originalPrice %></span><% } %>
+                </div>
+                <div class="plan-duration"><%= plan.label %></div>
+              </div>
+              <button class="btn-subscribe" style="background:<%= page.buttonColor %>" onclick="openCheckout('<%= plan._id %>', '<%= plan.label %>', <%= plan.price %>)">Subscribe</button>
+            </div>
+          <% }); %>
+        </div>
+
+        <div class="coupon-section">
+          <div style="font-size:14px; font-weight:700; margin-bottom:6px;">Have a coupon code?</div>
+          <div class="coupon-row">
+            <input type="text" id="couponInput" placeholder="Enter code">
+            <button type="button" class="btn-apply" onclick="applyCoupon()">Apply</button>
+          </div>
+          <div id="couponMsg" class="coupon-msg">Try demo code WELCOME10.</div>
+        </div>
+      </div>
+    </div>
+    <div class="trust-footer">Secured by Razorpay • Auto Telegram Access</div>
+  </div>
+
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin-bottom:6px;">Complete Payment</h3>
+      <p id="modalPlanInfo" style="font-size:13.5px; color:#64748b; margin-bottom:14px;"></p>
+      <div class="form-group">
+        <label>Your Name (Optional)</label>
+        <input type="text" id="custName" placeholder="e.g. Rahul">
+      </div>
+      <div class="form-group">
+        <label>Phone Number (Optional)</label>
+        <input type="tel" id="custPhone" placeholder="10-digit mobile number">
+      </div>
+      <div class="form-group">
+        <label>Telegram User ID (For Auto-Accept & Auto-Remove)</label>
+        <input type="text" id="tgUserId" placeholder="Send /start to bot to get ID">
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-secondary" style="flex:1" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" style="flex:2; background:<%= page.buttonColor %>" id="payNowBtn" onclick="startRazorpay()">Pay Now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="successModal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <h3 style="color:#16a34a;">Payment Successful!</h3>
+      <p id="successValidity" style="font-size:13.5px; color:#475569; margin:10px 0 18px;"></p>
+      <a id="accessLink" href="#" target="_blank" class="btn btn-primary" style="display:none; width:100%;">Join Telegram Channel</a>
+      <button type="button" class="btn btn-secondary" style="margin-top:10px; width:100%;" onclick="location.reload()">Done</button>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_ID = "<%= page._id %>";
+    let appliedCouponCode = "", appliedDiscountPercent = 0, selectedPlan = null;
+
+    async function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim();
+      const msgEl = document.getElementById('couponMsg');
+      if (!code) return;
+      const res = await fetch('/api/coupon/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const data = await res.json();
+      if (data.valid) {
+        appliedCouponCode = data.code; appliedDiscountPercent = data.discountPercent;
+        msgEl.textContent = data.message; msgEl.className = 'coupon-msg success';
+      } else {
+        appliedCouponCode = ""; appliedDiscountPercent = 0;
+        msgEl.textContent = data.message; msgEl.className = 'coupon-msg error';
+      }
+      document.querySelectorAll('.price-val').forEach(el => {
+        const base = Number(el.dataset.base);
+        el.textContent = appliedDiscountPercent > 0 ? Math.max(1, base - Math.round((base * appliedDiscountPercent) / 100)) : base;
+      });
+    }
+
+    function openCheckout(planId, label, basePrice) {
+      const finalPrice = appliedDiscountPercent > 0 ? Math.max(1, basePrice - Math.round((basePrice * appliedDiscountPercent) / 100)) : basePrice;
+      selectedPlan = { planId, label, finalPrice };
+      document.getElementById('modalPlanInfo').textContent = `${label} — ₹${finalPrice}` + (appliedCouponCode ? ` (${appliedCouponCode})` : '');
+      document.getElementById('checkoutModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('checkoutModal').classList.remove('active'); }
+
+    async function startRazorpay() {
+      if (!selectedPlan) return;
+      const btn = document.getElementById('payNowBtn');
+      btn.disabled = true; btn.textContent = 'Processing...';
+      try {
+        const res = await fetch('/api/payment/create-order', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pageId: PAGE_ID, planId: selectedPlan.planId, couponCode: appliedCouponCode,
+            customerName: document.getElementById('custName').value.trim(),
+            customerPhone: document.getElementById('custPhone').value.trim(),
+            telegramUserId: document.getElementById('tgUserId').value.trim()
+          })
+        });
+        const order = await res.json();
+        if (!res.ok) { alert(order.error || 'Error'); btn.disabled = false; btn.textContent = 'Pay Now'; return; }
+
+        new Razorpay({
+          key: order.keyId, amount: order.amount, currency: order.currency,
+          name: order.pageTitle, description: order.planLabel, order_id: order.orderId,
+          theme: { color: "<%= page.buttonColor %>" },
+          handler: async function(response) {
+            const vRes = await fetch('/api/payment/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) });
+            const vData = await vRes.json();
+            closeModal();
+            if (vData.verified) {
+              document.getElementById('successValidity').textContent = 'Active until ' + new Date(vData.expiresAt).toLocaleDateString('en-IN');
+              if (vData.redirectUrl) {
+                const a = document.getElementById('accessLink');
+                a.href = vData.redirectUrl; a.style.display = 'inline-block';
+              }
+              document.getElementById('successModal').classList.add('active');
+            } else { alert('Payment verification failed.'); }
+          }
+        }).open();
+      } catch (e) { alert('Network error.'); }
+      finally { btn.disabled = false; btn.textContent = 'Pay Now'; }
+    }
+  </script>
+</body>
+</html>

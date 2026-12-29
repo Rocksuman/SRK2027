@@ -1,1 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin Dashboard v2</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+  <div class="admin-container">
+    <div class="admin-header">
+      <div>
+        <h1 style="font-size:24px;">Admin Dashboard <span style="font-size:13px; color:#635bff;">v2 Advanced</span></h1>
+        <p style="font-size:13px; color:#64748b;">Telegram Bot: <strong style="color:<%= botActive ? '#16a34a' : '#dc2626' %>"><%= botActive ? 'Active (Auto-Accept & Auto-Remove ON)' : 'Not configured' %></strong></p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="/admin/pages/new" class="btn btn-primary">+ New Page</a>
+        <a href="/admin/orders/export-csv" class="btn btn-success">Export CSV</a>
+        <form method="POST" action="/admin/telegram/run-expiry" style="display:inline;"><button type="submit" class="btn btn-secondary">Run Expiry Check</button></form>
+        <a href="/admin/logout" class="btn btn-secondary">Logout</a>
+      </div>
+    </div>
 
+    <% if (msg) { %><div class="alert-success"><%= msg %></div><% } %>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-label">Total Revenue</div><div class="stat-value">₹<%= totalRevenue %></div></div>
+      <div class="stat-box"><div class="stat-label">Active Members</div><div class="stat-value"><%= activeMembers %></div></div>
+      <div class="stat-box"><div class="stat-label">Paid Orders</div><div class="stat-value"><%= totalPaidOrders %></div></div>
+      <div class="stat-box"><div class="stat-label">Total Views</div><div class="stat-value"><%= totalViews %></div></div>
+    </div>
+
+    <div class="admin-card">
+      <h2 style="font-size:18px; margin-bottom:12px;">Membership Pages</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Title</th><th>Custom URL</th><th>Telegram Channel ID</th><th>Plans</th><th>Views</th><th>Actions</th></tr></thead>
+          <tbody>
+            <% pages.forEach(p => { %>
+              <tr>
+                <td><strong><%= p.title %></strong></td>
+                <td><a href="/p/<%= p.slug %>" target="_blank">/p/<%= p.slug %></a></td>
+                <td><%= p.telegramChannelId || '-' %></td>
+                <td><%= p.plans.length %></td>
+                <td><%= p.views %></td>
+                <td style="display:flex; gap:6px;">
+                  <a href="/admin/pages/<%= p._id %>/edit" class="btn btn-primary btn-sm">Edit</a>
+                  <form method="POST" action="/admin/pages/<%= p._id %>/delete" onsubmit="return confirm('Delete page?');"><button class="btn btn-danger btn-sm">Delete</button></form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h2 style="font-size:18px; margin-bottom:12px;">Coupons</h2>
+      <form method="POST" action="/admin/coupons" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <input type="text" name="code" placeholder="CODE" required style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+        <input type="number" name="discountPercent" placeholder="% OFF" min="1" max="99" required style="width:90px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+        <input type="number" name="maxUses" placeholder="Max (0=∞)" min="0" style="width:110px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+        <button type="submit" class="btn btn-primary">Save Coupon</button>
+      </form>
+      <table>
+        <thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Action</th></tr></thead>
+        <tbody>
+          <% coupons.forEach(c => { %>
+            <tr>
+              <td><strong><%= c.code %></strong></td><td><%= c.discountPercent %>% OFF</td><td><%= c.usedCount %> / <%= c.maxUses === 0 ? '∞' : c.maxUses %></td>
+              <td><form method="POST" action="/admin/coupons/<%= c._id %>/delete"><button class="btn btn-danger btn-sm">Delete</button></form></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-card">
+      <h2 style="font-size:18px; margin-bottom:12px;">Recent Orders & Memberships</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Page</th><th>Plan</th><th>Amount</th><th>TG ID</th><th>Status</th><th>Expires</th></tr></thead>
+          <tbody>
+            <% recentOrders.forEach(o => { %>
+              <tr>
+                <td><%= o.pageTitle %></td>
+                <td><%= o.planLabel %></td>
+                <td>₹<%= o.finalAmount %></td>
+                <td><%= o.telegramUserId || '-' %></td>
+                <td><span class="badge-<%= o.status %>"><%= o.status %></span></td>
+                <td><%= o.expiresAt ? new Date(o.expiresAt).toLocaleDateString('en-IN') : '-' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
