@@ -70,12 +70,12 @@ function makeSlug(text) {
 }
 
 async function seedDefaultData() {
-  const existingPage = await Page.findOne({ slug: 'srkprimemax' });
+  const existingPage = await Page.findOne({ slug: 'srkstore' });
   if (!existingPage) {
     await Page.create({
-      title: 'SRKPrimeMax',
+      title: 'SRKStore',
       subtitle: 'Membership',
-      slug: 'srkprimemax',
+      slug: 'srkstore',
       description: 'Join our premium community for exclusive original content, updates and member discussions.',
       bannerColor: 'linear-gradient(135deg, #1e1b4b 0%, #3730a3 100%)',
       buttonColor: '#635bff',
