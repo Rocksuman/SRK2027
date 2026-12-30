@@ -137,24 +137,10 @@
         const order = await res.json();
         if (!res.ok) { alert(order.error || 'Error'); btn.disabled = false; btn.textContent = 'Pay Now'; return; }
 
-        new Razorpay({
-          key: order.keyId, amount: order.amount, currency: order.currency,
-          name: order.pageTitle, description: order.planLabel, order_id: order.orderId,
-          theme: { color: "<%= page.buttonColor %>" },
-          handler: async function(response) {
-            const vRes = await fetch('/api/payment/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) });
-            const vData = await vRes.json();
-            closeModal();
-            if (vData.verified) {
-              document.getElementById('successValidity').textContent = 'Active until ' + new Date(vData.expiresAt).toLocaleDateString('en-IN');
-              if (vData.redirectUrl) {
-                const a = document.getElementById('accessLink');
-                a.href = vData.redirectUrl; a.style.display = 'inline-block';
-              }
-              document.getElementById('successModal').classList.add('active');
-            } else { alert('Payment verification failed.'); }
-          }
-        }).open();
+                if (order.paymentUrl) {
+          window.location.href = order.paymentUrl;
+          return;
+        }
       } catch (e) { alert('Network error.'); }
       finally { btn.disabled = false; btn.textContent = 'Pay Now'; }
     }
