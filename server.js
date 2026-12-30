@@ -146,10 +146,15 @@ app.post('/api/payment/create-order', async (req, res) => {
     const razorpay = getRazorpayInstance();
     if (!razorpay) return res.status(400).json({ error: 'Razorpay API keys not configured in .env / Render.' });
 
-    const rzpOrder = await razorpay.orders.create({
+    const paymentLink = await razorpay.paymentLink.create({
       amount: amountPaise,
       currency: 'INR',
-      receipt: `rcpt_${Date.now()}`,
+      description: `Payment ${plan.label}`,
+      reference_id: `rcpt_${Date.now()}`,
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      callback_url: `${process.env.PUBLIC_BASE_URL}/api/payment/link-callback`,
+      callback_method: 'get',
       notes: { pageSlug: page.slug, planLabel: plan.label, telegramUserId: telegramUserId || '' }
     });
 
@@ -167,11 +172,11 @@ app.post('/api/payment/create-order', async (req, res) => {
       customerPhone: (customerPhone || '').trim(),
       telegramUserId: (telegramUserId || '').trim(),
       telegramChannelId: page.telegramChannelId || '',
-      razorpayOrderId: rzpOrder.id,
+      razorpayOrderId: paymentLink.id,
       status: 'created'
     });
 
-    res.json({ orderId: rzpOrder.id, amount: amountPaise, currency: 'INR', keyId: process.env.RAZORPAY_KEY_ID, finalAmount, pageTitle: page.title, planLabel: plan.label });
+    res.json({ paymentUrl: paymentLink.short_url, orderId: paymentLink.id });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not create payment order.' });
