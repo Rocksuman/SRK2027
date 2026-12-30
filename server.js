@@ -146,11 +146,15 @@ app.post('/api/payment/create-order', async (req, res) => {
     const razorpay = getRazorpayInstance();
     if (!razorpay) return res.status(400).json({ error: 'Razorpay API keys not configured in .env / Render.' });
 
-    const paymentLink = await razorpay.paymentLink.create({
+        const paymentLink = await razorpay.paymentLink.create({
       amount: amountPaise,
       currency: 'INR',
       description: `Payment ${plan.label}`,
       reference_id: `rcpt_${Date.now()}`,
+      customer: {
+        name: (customerName || 'Customer').trim(),
+        contact: customerPhone ? `+91${customerPhone.replace(/\D/g, '').slice(-10)}` : undefined
+      },
       notify: { sms: false, email: false },
       reminder_enable: false,
       callback_url: `${process.env.PUBLIC_BASE_URL}/api/payment/link-callback`,
