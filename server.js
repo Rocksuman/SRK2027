@@ -121,6 +121,46 @@ app.post('/api/coupon/validate', async (req, res) => {
   if (coupon.maxUses > 0 && coupon.usedCount >= coupon.maxUses) return res.status(400).json({ valid: false, message: 'Usage limit reached.' });
   res.json({ valid: true, code: coupon.code, discountPercent: coupon.discountPercent, message: `${coupon.code} applied! ${coupon.discountPercent}% OFF` });
 });
+app.post('/api/payment/create-trial-subscription', async (req, res) => {
+  try {
+    const { telegramUserId, customerName } = req.body;
+    const razorpay = getRazorpayInstance();
+    if (!razorpay) return res.status(400).json({ error: 'Razorpay API key missing.' });
+
+    // Aaj se theek 30 din baad ka timestamp (seconds mein)
+    const thirtyDaysLater = Math.floor(Date.now() / 1000) + (30 * 24 * 60 * 60);
+
+    const subscription = await razorpay.subscriptions.create({
+      plan_id: process.env.RAZORPAY_45_PLAN_ID, // Render Environment Variable se aayega
+      total_count: 12,
+      start_at: thirtyDaysLater,
+      customer_notify: 1,
+      addons: [
+        {
+          item: {
+            name: 'First Month Trial Offer',
+            amount: 900, // ₹9 = 900 paise
+            currency: 'INR'
+          }
+        }
+      ],
+      notes: {
+        telegramUserId: telegramUserId || '',
+        customerName: customerName || '',
+        offerType: '9rs_first_month'
+      }
+    });
+
+    res.json({
+      keyId: process.env.RAZORPAY_KEY_ID,
+      subscriptionId: subscription.id,
+      shortUrl: subscription.short_url
+    });
+  } catch (err) {
+    console.error('Trial Subscription Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 app.post('/api/payment/create-order', async (req, res) => {
   try {
